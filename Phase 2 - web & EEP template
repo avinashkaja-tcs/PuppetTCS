@@ -1,0 +1,79 @@
+mkdir -p site-modules/profile/{manifests/webserver,templates/webserver}
+
+# 1. Main Webserver Profile (site-modules/profile/manifests/webserver.pp)
+cat << 'EOF' > site-modules/profile/manifests/webserver.pp
+class profile::webserver (
+  String[1] $package_name = 'nginx',
+  String[1] $service_name = 'nginx',
+  String[1] $vhost_dir    = '/etc/nginx/conf.d',
+  Hash      $vhosts       = {},
+) {
+  package { $package_name:
+    ensure => installed,
+  }
+
+  service { $service_name:
+    ensure  => running,
+    enable  => true,
+    require => Package[$package_name],
+  }
+
+  $vhosts.each |String $vhost_name, Hash $vhost_params| {
+    profile::webserver::vhost { $vhost_name:
+      * => $vhost_params,
+    }
+  }
+}
+EOF
+
+# 2. Defined Vhost Resource Type (site-modules/profile/manifests/webserver/vhost.pp)
+cat << 'EOF' > site-modules/profile/manifests/webserver/vhost.pp
+define profile::webserver::vhost (
+  Integer[1, 65535] $port         = 80,
+  String[1]         $docroot      = "/var/www/${title}",
+  String[1]         $server_name  = $title,
+  String[1]         $vhost_dir    = $profile::webserver::vhost_dir,
+  String[1]         $service_name = $profile::webserver::service_name,
+) {
+  file { $docroot:
+    ensure => directory,
+    owner  => 'root',
+    group  => 'root',
+    mode   => '0755',
+  }
+
+  file { "${docroot}/index.html":
+    ensure  => file,
+    content => "<h1>${server_name} running on port ${port}</h1>\n",
+  }
+
+  file { "${vhost_dir}/${title}.conf":
+    ensure  => file,
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0644',
+    content => epp('profile/webserver/vhost.conf.epp', {
+      'server_name' => $server_name,
+      'port'        => $port,
+      'docroot'     => $docroot,
+    }),
+    notify  => Service[$service_name],
+  }
+}
+EOF
+
+# 3. EPP Template (site-modules/profile/templates/webserver/vhost.conf.epp)
+cat << 'EOF' > site-modules/profile/templates/webserver/vhost.conf.epp
+<%- | String[1] $server_name, Integer[1, 65535] $port, String[1] $docroot | -%>
+# Managed by Puppet - Do not edit manually
+server {
+    listen <%= $port %>;
+    server_name <%= $server_name %>;
+    root <%= $docroot %>;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+EOF
