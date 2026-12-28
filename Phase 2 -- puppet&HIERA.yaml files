@@ -1,0 +1,41 @@
+# 1. Update Puppetfile
+cat << 'EOF' > Puppetfile
+forge 'https://puppet.com'
+
+mod 'puppetlabs-stdlib', '9.6.0'
+mod 'puppetlabs-ntp', '10.1.0'
+mod 'puppetlabs-motd', '7.1.0'
+mod 'saz-ssh', '11.0.0'
+
+# Phase 2 Modules
+mod 'puppetlabs-concat', '9.0.2'
+mod 'puppetlabs-postgresql', '10.3.0'
+EOF
+
+# 2. Update hiera.yaml
+cat << 'EOF' > hiera.yaml
+---
+version: 5
+defaults:
+  datadir: data
+  data_hash: yaml_data
+
+hierarchy:
+  - name: "Encrypted Secrets (eyaml)"
+    lookup_key: eyaml_lookup_key
+    paths:
+      - "nodes/%{trusted.certname}.eyaml"
+      - "secrets.eyaml"
+    options:
+      pkcs7_private_key: /etc/puppetlabs/puppet/eyaml/private_key.pkcs7.pem
+      pkcs7_public_key:  /etc/puppetlabs/puppet/eyaml/public_key.pkcs7.pem
+
+  - name: "Per-node data"
+    path: "nodes/%{trusted.certname}.yaml"
+
+  - name: "OS Family data"
+    path: "os/%{facts.os.family}.yaml"
+
+  - name: "Common data"
+    path: "common.yaml"
+EOF
