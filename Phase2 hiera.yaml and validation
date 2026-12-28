@@ -1,0 +1,21 @@
+# 1. Install hiera-eyaml gems
+sudo /opt/puppetlabs/bin/puppetserver gem install hiera-eyaml
+sudo /opt/puppetlabs/puppet/bin/gem install hiera-eyaml
+
+# 2. Generate keys in Puppet's secure config directory
+sudo mkdir -p /etc/puppetlabs/puppet/eyaml
+cd /etc/puppetlabs/puppet/eyaml
+sudo /opt/puppetlabs/puppet/bin/eyaml createkeys
+
+# 3. Restrict key ownership and permissions to the puppet user
+sudo chown -R puppet:puppet /etc/puppetlabs/puppet/eyaml
+sudo chmod 0500 /etc/puppetlabs/puppet/eyaml
+sudo chmod 0400 /etc/puppetlabs/puppet/eyaml/*.pem
+
+# 4. Restart Puppet Server to load the gem
+sudo systemctl restart puppetserver
+
+Validations :
+
+sudo /opt/puppetlabs/bin/puppetserver gem list | grep hiera-eyaml
+sudo ls -la /etc/puppetlabs/puppet/eyaml/
