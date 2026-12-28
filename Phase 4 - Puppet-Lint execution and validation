@@ -1,0 +1,15 @@
+# Install puppet-lint into Puppet's embedded Ruby (or system Ruby)
+sudo /opt/puppetlabs/puppet/bin/gem install puppet-lint
+
+# Verify versions
+/opt/puppetlabs/bin/puppet --version
+/opt/puppetlabs/puppet/bin/puppet-lint --version
+
+
+/opt/puppetlabs/puppet/bin/puppet-lint \
+  --fail-on-warnings \
+  --no-140chars-check \
+  --no-documentation-check \
+  manifests/ site-modules/ && echo "LINT_OK"
+
+
