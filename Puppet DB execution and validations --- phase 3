@@ -1,0 +1,17 @@
+# 1. Install PuppetDB and the PuppetDB terminus for Puppet Server
+sudo /opt/puppetlabs/bin/puppet module install puppetlabs-puppetdb
+
+# 2. Apply PuppetDB + PostgreSQL backend on the Puppet Server
+# (Ensure your Puppet Server's FQDN resolves cleanly in /etc/hosts or DNS)
+sudo /opt/puppetlabs/bin/puppet apply -e "
+  class { 'puppetdb': }
+  class { 'puppetdb::master::config': }
+"
+
+# 3. Verify PuppetDB and Puppet Server services are active
+sudo systemctl restart puppetdb puppetserver
+
+
+sudo systemctl status puppetdb --no-pager
+sudo /opt/puppetlabs/bin/puppet config print storeconfigs storeconfigs_backend
+# Expected: storeconfigs = true, storeconfigs_backend = puppetdb
