@@ -1,0 +1,24 @@
+mkdir -p site-modules/profile/lib/facter
+
+cat << 'EOF' > site-modules/profile/lib/facter/server_tier.rb
+# site-modules/profile/lib/facter/server_tier.rb
+Facter.add(:server_tier) do
+  setcode do
+    hostname = Facter.value(:hostname) || ''
+    case hostname
+    when /^web/
+      'frontend-web'
+    when /^lb/
+      'edge-loadbalancer'
+    when /^db/
+      'backend-database'
+    else
+      'general-compute'
+    end
+  end
+end
+EOF
+
+ruby -c site-modules/profile/lib/facter/server_tier.rb
+
+
