@@ -1,0 +1,14 @@
+# Verify deep merge resolution across Hiera layers
+sudo /opt/puppetlabs/bin/puppet lookup --node <web-node-fqdn> profile::webserver::vhosts --merge deep --explain
+
+# Verify eyaml decryption resolves cleanly without errors
+sudo /opt/puppetlabs/bin/puppet lookup --node <db-node-fqdn> profile::database::db_password --explain
+
+
+# Apply catalog and verify 0 changes on second run (Exit Code: 0)
+sudo /opt/puppetlabs/bin/puppet agent -t
+sudo /opt/puppetlabs/bin/puppet agent -t --detailed-exitcodes; echo "Exit Code: $?"
+
+# Verify PostgreSQL service and authenticate with the decrypted password
+sudo systemctl status postgresql --no-pager
+PGPASSWORD='AppUserSecretPass2026!' psql -h 127.0.0.1 -U app_service -d app_production -c "\conninfo"
