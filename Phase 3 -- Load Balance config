@@ -1,0 +1,48 @@
+cat << 'EOF' > site-modules/profile/manifests/loadbalancer.pp
+class profile::loadbalancer (
+  Integer[1, 65535] $frontend_port = 80,
+  String[1]         $balance_mode  = 'roundrobin',
+) {
+  class { 'haproxy':
+    global_options   => {
+      'log'     => '/dev/log local0',
+      'chroot'  => '/var/lib/haproxy',
+      'pidfile' => '/var/run/haproxy.pid',
+      'maxconn' => '4000',
+      'user'    => 'haproxy',
+      'group'   => 'haproxy',
+      'daemon'  => '',
+    },
+    defaults_options => {
+      'log'     => 'global',
+      'mode'    => 'http',
+      'option'  => ['httplog', 'dontlognull'],
+      'retries' => '3',
+      'timeout' => [
+        'http-request 10s',
+        'queue 1m',
+        'connect 10s',
+        'client 1m',
+        'server 1m',
+        'check 10s',
+      ],
+    },
+  }
+
+  haproxy::listen { 'web_cluster':
+    collect_exported => false,
+    ipaddress        => '*',
+    ports            => $frontend_port,
+    mode             => 'http',
+    options          => {
+      'balance' => $balance_mode,
+      'option'  => ['httpchk GET /'],
+    },
+  }
+
+  # Collect all exported balancermembers tagged with tier-frontend-web
+  Haproxy::Balancermember <<| tag == 'tier-frontend-web' |>> {
+    notify => Class['haproxy::service'],
+  }
+}
+EOF
