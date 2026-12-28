@@ -1,0 +1,7 @@
+# Run Puppet agent to sync the Ruby fact via pluginsync
+sudo /opt/puppetlabs/bin/puppet agent -t
+
+# Verify custom fact appears in facter -p output
+sudo /opt/puppetlabs/bin/facter -p server_tier
+# Expected on web01/web03: frontend-web
+# Expected on lb01: edge-loadbalancer
