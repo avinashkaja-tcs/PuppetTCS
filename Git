@@ -1,0 +1,3 @@
+mkdir -p puppet-control-repo/{manifests,site-modules/profile/manifests,site-modules/role/manifests,data/os}
+cd puppet-control-repo
+git init -b production
